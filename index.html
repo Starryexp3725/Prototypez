@@ -687,6 +687,52 @@ const App=()=>{
   const[booted,setBooted]=useState(false);
   const[showContent,setShowContent]=useState(false);
 
+  const audioRef = useRef(null);
+
+useEffect(() => {
+  const audio = new Audio("bg-music.mp3"); // <-- change name if needed
+  audio.loop = true;
+  audio.volume = 0;
+  audioRef.current = audio;
+
+  const playAudio = () => {
+    audio.play().then(() => {
+      // Smooth fade in
+      let vol = 0;
+      const fade = setInterval(() => {
+        if (vol < 0.2) {
+          vol += 0.01;
+          audio.volume = vol;
+        } else {
+          clearInterval(fade);
+        }
+      }, 100);
+    }).catch(() => {
+      // Autoplay blocked — wait for interaction
+    });
+  };
+
+  // Try autoplay after boot
+  const timer = setTimeout(() => {
+    playAudio();
+  }, 6500); // matches your boot duration
+
+  // Resume on first interaction if blocked
+  const resumeOnInteract = () => {
+    playAudio();
+    window.removeEventListener("click", resumeOnInteract);
+    window.removeEventListener("keydown", resumeOnInteract);
+  };
+
+  window.addEventListener("click", resumeOnInteract);
+  window.addEventListener("keydown", resumeOnInteract);
+
+  return () => {
+    clearTimeout(timer);
+    audio.pause();
+  };
+}, []);
+
   useEffect(()=>{
     if(booted){
       setTimeout(()=>setShowContent(true),200);
